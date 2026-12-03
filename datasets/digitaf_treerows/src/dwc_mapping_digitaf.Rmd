@@ -45,13 +45,25 @@ library(EML)
 
 ```{r}
 # Define the directory containing the data files
-directory <- here::here("datasets", "digitaf_flanders", "data")
+directory <- here::here("datasets", "digitaf_snapshot", "data")
 
 pitfalls_raw <- read.csv(here::here(directory, "raw", "Obs.Pitfalls.csv"))
 transects_raw <- read.csv(here::here(directory, "raw", "Obs.Transects.csv"))
 quadrats_raw <- read.csv(here::here(directory, "raw", "Obs.Plants.csv"))
-audiomoth_birds_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-birds.csv"))
-audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats.csv"))
+pantraps_raw <- read.csv(here::here(directory, "raw", "Obs.Pantraps.csv"))
+ledbuckets_raw <- read.csv(here::here(directory, "raw", "Obs.Led buckets.csv"))
+audiomoth_other_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-other.csv")) 
+audiomoth_birds_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-birds_Speclist.csv")) %>% mutate(number = 1)
+audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats_Speclist.csv")) %>% mutate(number = 1)
+
+pitfalls_raw
+transects_raw
+quadrats_raw
+pantraps_raw
+ledbuckets_raw
+audiomoth_other_raw
+audiomoth_birds_raw
+audiomoth_bats_raw
 ```
 
 # Prepare dataset
@@ -60,38 +72,34 @@ audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats
 
 ```{r}
 selected_variables <- c(
-  "Spec", "Loc", "Type", "lat", "lng", "Method", "date", "Det", "Stage", "Sex",
-  "Family", "Order", "Spec_group", "Sampletime", "Number", "occurrenceID", "Method_txt"
+  "latname", "country", "Loc", "Type", "lat", "lng", "Method", "date", "Det", "Stage", "Sex",
+  "Family", "Order", "Spec_group", "number", "id", "Method_txt"
 )
   
 pitfalls <-
   pitfalls_raw |>
   dplyr::mutate(
     Method = "pitfall", 
-    Method_txt = "pitfall", 
-    Sampletime = dplyr::if_else(Trapnr == 1, "trap1", "trap2")
+    Method_txt = "pitfall"
   ) |>
   dplyr::select(selected_variables)
 
 transects <-
   transects_raw |>
   dplyr::mutate(
-    Method_txt = "transect", 
-    Sampletime = dplyr::if_else(Sampletime == 1, "spring", "september")
+    Method_txt = "transect"
   ) |>
   dplyr::select(selected_variables)
 
 quadrats <-
   quadrats_raw |>
   dplyr::mutate(Method_txt = "quadrat") |>
-  dplyr::mutate(Sampletime = "") |>
   dplyr::select(selected_variables)
 
 audiomoth_birds <-
   audiomoth_birds_raw |>
   dplyr::mutate(
     Method_txt = "audiomoth",
-    Sampletime = "",
     Number = NA # Only presence-absence data
     ) |>
   dplyr::select(selected_variables)
@@ -100,7 +108,6 @@ audiomoth_bats <-
   audiomoth_bats_raw |>
   dplyr::mutate(
     Method_txt = "audiomoth",
-    Sampletime = "",
     Number =  NA # Only presence-absence data
   ) |>
   dplyr::select(selected_variables)
