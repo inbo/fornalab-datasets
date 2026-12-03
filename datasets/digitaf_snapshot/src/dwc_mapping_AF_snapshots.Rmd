@@ -1,6 +1,6 @@
 ---
 title: "Darwin Core Mapping"
-subtitle: "Landscape mitigation effects for improvements of biodiversity levels in tree rows next to cereal fields: DIGItal Tools to boost AgroForestry (DigitAF)"
+subtitle: "Biodiversity snapshots across European agroforestry systems: DIGItal Tools to boost AgroForestry (DigitAF)"
 author:
 - "Jari Vandendendriessche"
 - "Sanne Govaert"
@@ -45,13 +45,25 @@ library(EML)
 
 ```{r}
 # Define the directory containing the data files
-directory <- here::here("datasets", "fornalab-digitaf-2023", "data")
+directory <- here::here("datasets", "digitaf_snapshot", "data")
 
 pitfalls_raw <- read.csv(here::here(directory, "raw", "Obs.Pitfalls.csv"))
 transects_raw <- read.csv(here::here(directory, "raw", "Obs.Transects.csv"))
 quadrats_raw <- read.csv(here::here(directory, "raw", "Obs.Plants.csv"))
-audiomoth_birds_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-birds.csv"))
-audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats.csv"))
+ledbuckets_raw <- read.csv(here::here(directory, "raw", "Obs.Led buckets.csv"))
+pantraps_raw <- read.csv(here::here(directory, "raw", "Obs.Pantraps.csv"))
+audiomoth_other_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-other.csv"))
+audiomoth_birds_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-birds_Speclist.csv"))
+audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats_Speclist.csv"))
+
+pitfalls_raw
+transects_raw
+quadrats_raw
+ledbuckets_raw
+pantraps_raw
+audiomoth_other_raw
+audiomoth_birds_raw
+audiomoth_bats_raw
 ```
 
 # Prepare dataset
@@ -59,85 +71,132 @@ audiomoth_bats_raw <- read.csv(here::here(directory, "raw", "Obs.AudioMoths-bats
 ## Mutate and select variables
 
 ```{r}
-selected_variables <- c(
-  "Spec", "Loc", "Type", "lat", "lng", "Method", "date", "Det", "Stage", "Sex",
-  "Family", "Order", "Spec_group", "Sampletime", "Number", "occurrenceID", "Method_txt"
-)
-  
-pitfalls <-
-  pitfalls_raw |>
-  dplyr::mutate(
-    Method = "Pitfall", 
-    Method_txt = "Pitfall", 
-    Sampletime = dplyr::if_else(Trapnr == 1, "Trap1", "Trap2")
-  ) |>
-  dplyr::select(selected_variables)
+coords_plots <- readr::read_csv(here::here(directory, "raw", "coords.csv"), show_col_types = FALSE)
+coords_led_buckets <- readr::read_csv(here::here(directory, "raw", "coords led buckets.csv"), show_col_types = FALSE)
 
-transects <-
-  transects_raw |>
-  dplyr::mutate(
-    Method_txt = "Transect", 
-    Sampletime = dplyr::if_else(Sampletime == 1, "Spring", "September")
-  ) |>
-  dplyr::select(selected_variables)
+selected_variables <- c("Spec", "country", "Loc", "Type", "lat", "lng", "Method", "date", "Det",
+  "Stage", "Sex", "Family", "Order", "Spec.group", "number", "occurrenceID",
+  "Method_txt", "Sampletime")
 
-quadrats <-
-  quadrats_raw |>
-  dplyr::mutate(Method_txt = "Quadrat") |>
-  dplyr::mutate(Sampletime = "") |>
-  dplyr::select(selected_variables)
-
-audiomoth_birds <-
-  audiomoth_birds_raw |>
+pitfalls <- pitfalls_raw |>
+  dplyr::left_join(coords_plots, by = c("country", "Loc", "Type")) |>
   dplyr::mutate(
-    Method_txt = "AudioMoth",
-    Sampletime = "",
-    Number = NA # Only presence-absence data
-    ) |>
-  dplyr::select(selected_variables)
+    Spec = latname,
+    occurrenceID = as.character(id),
+    Method = "pitfall",
+    Method_txt = "pitfall",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
 
-audiomoth_bats <-
-  audiomoth_bats_raw |>
+pantraps <- pantraps_raw |>
+  dplyr::left_join(coords_plots, by = c("country", "Loc", "Type")) |>
   dplyr::mutate(
-    Method_txt = "AudioMoth",
-    Sampletime = "",
-    Number =  NA # Only presence-absence data
-  ) |>
-  dplyr::select(selected_variables)
+    Spec = latname,
+    occurrenceID = as.character(id),
+    Method = "pan trap",
+    Method_txt = "pantrap",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+transects <- transects_raw |>
+  dplyr::left_join(coords_plots, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    occurrenceID = as.character(id),
+    Method = "15' transect",
+    Method_txt = "transect",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+quadrats <- quadrats_raw |>
+ dplyr::left_join(coords_led_buckets, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    occurrenceID = as.character(id),
+    Det = dplyr::coalesce(as.character(det), NA_character_),
+    Method = "10m² quadrat",
+    Method_txt = "quadrat",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+ledbuckets <- ledbuckets_raw |>
+  dplyr::left_join(coords_led_buckets, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    occurrenceID = as.character(id),
+    Det = NA_character_,
+    Stage = NA_character_,
+    Sex = NA_character_,
+    Method = "led bucket",
+    Method_txt = "ledbucket",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+audiomoth_other <- audiomoth_other_raw |>
+  dplyr::left_join(coords_led_buckets, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    number = NA_real_, # Presence-absence only
+    occurrenceID = as.character(id),
+    Det = NA_character_,
+    Method = "audiomoth recording",
+    Method_txt = "audiomoth",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+audiomoth_birds <- audiomoth_birds_raw |>
+  dplyr::left_join(coords_led_buckets, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    number = NA_real_, # Presence-absence only
+    occurrenceID = as.character(id),
+    occurrenceID = as.character(id),
+    Method = "audiomoth recording",
+    Method_txt = "audiomoth",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
+
+audiomoth_bats <- audiomoth_bats_raw |>
+  dplyr::left_join(coords_led_buckets, by = c("country", "Loc", "Type")) |>
+  dplyr::mutate(
+    Spec = latname,
+    number = NA_real_, # Presence-absence only
+    occurrenceID = as.character(id),
+    Method = "audiomoth recording",
+    Method_txt = "audiomoth",
+    Sampletime = Periode) |>
+  dplyr::select(dplyr::all_of(selected_variables))
 ```
 
 ## Create ID's and join data frames
 
 ```{r}
-my_data <- dplyr::bind_rows(pitfalls, transects, quadrats, audiomoth_birds, audiomoth_bats) |>
+my_data <- dplyr::bind_rows(pitfalls, pantraps, ledbuckets, transects, quadrats, audiomoth_other, audiomoth_birds, audiomoth_bats) |>
   dplyr::rename(
     "Date" = date,
     "LAT" = lat,
     "LON" = lng,
-    "group" = Spec_group,
-    "Amount" = Number
+    "group" = Spec.group,
+    "Amount" = number
   ) |>
   dplyr::mutate(
-    TAG = paste(Loc, Type, Sampletime, sep = "_"),
+    TAG = paste(country, Loc, Type, Sampletime, sep = "_"),
     field = toupper(Type), # set in capital letters
     # Use 'event_id' and 'parent_event_id' to create unique event identifiers for plots
-    location_id = paste("DIGITAF_FLANDERS", "LOCATION", Loc, sep = ":"),
-    # plot_id = paste("DIGITAF_FLANDERS", "PLOT", Loc, Type, sep = ":"),
-    event_id = dplyr::if_else(Method_txt %in% c("Pitfall", "Transect"), 
-                              paste("DIGITAF_FLANDERS", "SAMPLE", Loc, Type, Method_txt, Sampletime, sep = ":"),
-                              paste("DIGITAF_FLANDERS", "SAMPLE", Loc, Type, Method_txt, sep = ":"))
+    location_id = paste("DIGITAF_SNAPSHOT", "LOCATION", country, Loc, Type, sep = ":"),
+    # plot_id = paste("DIGITAF_SNAPSHOT", "PLOT", Loc, Type, sep = ":"),
+    event_id = paste("DIGITAF_SNAPSHOT", "SAMPLE", country, Loc, Type, Method_txt, Sampletime, sep = ":")
   )
-my_data$occurrenceID <- gsub("_BIODIVERSITY_FLEMISH_TREEROWS", "", my_data$occurrenceID)
 my_data
 ```
 
 # Prepare metadata
 
 ```{r basic metadata}
-short_name <- "DIGITAF_FLANDERS"
-title <- "Landscape mitigation effects for improvements of biodiversity levels in tree rows next to cereal fields"
+short_name <- "DIGITAF_SNAPSHOTS"
+title <- "DIGITAF - Biodiversity snapshots across European agroforestry systems"
 abstract <- c(
-  "DIGITAF_BIODIVERSITY_FLEMISH_TREEROWS is a sampling event dataset published by Ghent University. It contains information on an exhaustive sampling event in 64 Flemish plots across 27 cereal fields. At each field, a plot was established in a bordering tree row (tree), in a treeless field margin (crtl) and in 10 fields we had the permission to sample in the field (crop). Fields were selected along a gradient of landscape composition across the available Flemish palette of landscapes. The dataset includes information on a biodiversity balance sampled as a snapshot with high taxonomic resolution. Mentioned groups were identified by any of our co-authors (unless otherwise indicated) to high taxonomic resolution (generally species level). Methods applied incorporated (i) 2 pitfall traps (14 days, Ø 9cm, d 11cm, autoantifreeze dilution, June) for beetles (Histeridae, Carabidae, Staphylinidae), spiders, ants, isopods, millipedes, centipedes and harvestmen, (ii) a transect walk (50m, 15', May-June & September) along the plot for lepidoptera, bees, wasps, flies and pollinating beetles, (iii) a vegetation quadrat of 10m² (2x5 or 1x10, depending on margin width, May-June) for plants and (iv) AudioMoth deployment between 05:15 CET-10:00 CET, 19:30-22:00 CET and 22:30-02:00 CET (48h, 1' per 15', 0-96 kHz, May-June) for birds and bats. Audiofiles were processed with BTO acoustic pipeline and the BirdNET analyzer with manual verification afterwards. Bat and bird data are presented in presence-absence (under one date, better resolution data can be requested), plant data in cover percentage and all other data in number of individuals caught. A metadata-file with parcel specifications will be published with the Zenodo-records of this dataset and can be requested through our contacts. With the same records, we will also publish the validated activity-based dataset for bats.",
+  "DIGITAF_SNAPSHOTS is a sampling event dataset published by Ghent University. It contains information on an exhaustive sampling event in 30+ agroforestry fields (and paired treeless monoculture controls) in Portugal (Alentejo: 6), France (Occitany: 6), Belgium (East-Flanders: 5 and Brabant Wallon: 2), Czechia (Moravia: 3 and Bohemia: 3) and the United Kigndom (Cambridheshire: 6). In each field, two plots were established: for the agroforestry field one in the tree row element (tree) and one in a treeless alley (field), for the tree less control fields, plots were located more randomly on simila distances (crtl). Fields were selected along a gradient of landscape composition across the locally available palette of landscapes. The dataset includes information on a biodiversity balance sampled as a snapshot with high taxonomic resolution. Mentioned groups were identified by any of our co-authors (unless otherwise indicated) to high taxonomic resolution (generally species level). Methods applied incorporated (i) 2 pooled pitfall traps (7 days, Ø 9cm, d 11cm, autoantifreeze dilution) for especially ground-dwelling arthropods, (ii) a transect walk (50m, 15') along the plot for lepidoptera and flower-visting bees, wasps, hoverflies and beetles, (iii) a vegetation quadrat of 10m² (2x5 or 1x10, depending on margin width) for plants, (iv) a triplet of UV-colored pan traps (2 days, Ø 11cm, d 7cm, blue, white and yellow) for flying arthropodes, (v) led buckets deployed for nocturnally active insects (30 LEDs, 395-405nm) and (vi) AudioMoth deployment from 0.5h before sundown to 0.5h after sunrise for bats (48h, 55s per 1', with trigger, 0-125 kHz) and from 2h before sundown to 3.5h after sunrise for birds (48h, 1' per 3', 0-24kHz). Audiofiles were processed with BTO acoustic pipeline and the BirdNET analyzer with manual verification afterwards. Acoustically retrieved data are presented in presence-absence (under one date, better resolution data can be requested), plant data in cover percentage and all other data in number of individuals caught. A metadata-file with parcel specifications will be published with the Zenodo-records of this dataset and can be requested through our contacts. With the same records, we will also publish the validated activity-based dataset for bats.",
 "We have released this dataset under a Creative Commons waiver. If you have any questions regarding this dataset, don't hesitate to contact us via the contact information provided in the metadata.",
 "This sampling took place in the framework of the DIGItal Tools to help AgroForestry (<a href=\"https://digitaf.eu/\">DigitAF</a>) project (grant	agreement	no. 101059794), co-funded	by	the	European	Commission and the	European	Research	Agency,	within	the	Horizon	Europe	programme. This dataset was published with technical support provided by the Research Institute for Nature and Forest (INBO). We thank Jef Hendrix for verifying some hoverfly specimens.")
 ```
@@ -145,7 +204,7 @@ abstract <- c(
 ```{r metadata}
 publisher <- "Ghent University"
 dataset_id = "" # First it's empty (since not yet registered on GBIF)
-update_frequency <- "notPlanned"
+update_frequency <- "AdHoc"
 type <- "Samplingevent"
 metadata_language <- "en"
 data_language <- "en"
@@ -155,7 +214,7 @@ creators <- list(
   list(
     title = "Jari Vandendriessche",
     email = "Jari.vandendriessche@ugent.be",
-    organization = "Forest & Nature Lab, Department of Environment, Ghent University",
+    organization = "Forest & Nature Lab, Department of Environment, Ghent University; Safeguarding the Belgian Flora, Meise Botanic Garden",
     first_name = "Jari",
     last_name = "Vandendriessche",
     orcid = "0000-0003-3845-6655"
@@ -163,7 +222,7 @@ creators <- list(
   list(
     title = "Maxime Eeraerts",
     email = "Maxime.Eeraerts@UGent.be",
-    organization = "Forest & Nature Lab, Ghent University; Estación Biológica de Doñana (EBD-CSIC)",
+    organization = "Forest & Nature Lab, Department of Environment, Ghent University; Estación Biológica de Doñana (EBD-CSIC)",
     first_name = "Maxime",
     last_name = "Eeraerts",
     orcid = "0000-0003-2739-9704"
@@ -190,7 +249,7 @@ creators <- list(
     organization = NA_character_,
     first_name = "Javier",
     last_name = "Arbea",
-    orcid = NA_character_
+    orcid = "0000-0001-6122-1331"
   ),
   list(
     title = "Dominik Arend",
@@ -278,7 +337,7 @@ creators <- list(
     organization = "Centro Superior de Estudios Universitarios La Salle (UAM)",
     first_name = "Purificación",
     last_name = "Gamarra",
-    orcid = NA_character_
+    orcid = "0000-0002-7045-7888"
   ),
   list(
     title = "José D. Gilgado",
@@ -297,7 +356,7 @@ creators <- list(
     orcid = NA_character_
   ),
   list(
-    title = "Raimundo Outerolo",
+    title = "Raimundo Outerelo",
     email = "outere@ucm.es",
     organization = "Centro Superior de Estudios Universitarios La Salle (UAM)",
     first_name = "Raimundo",
@@ -315,10 +374,10 @@ creators <- list(
   list(
     title = "Artur Serrano",
     email = "arserrano@ciencias.ulisboa.pt",
-    organization = NA_character_,
+    organization = "University of Lisbon",
     first_name = "Artur",
     last_name = "Serrano",
-    orcid = NA_character_
+    orcid = "0000-0003-4282-6073"
   ),
   list(
     title = "Jan Šipoš",
@@ -358,7 +417,7 @@ creators <- list(
     organization = "Research Institute for Nature and Forest (INBO)",
     first_name = "Frank",
     last_name = "Van De Meutter",
-    orcid = NA_character_
+    orcid = "0000-0002-9850-1860"
   ),
   list(
     title = "Marc Van Kerckvoorde",
@@ -390,7 +449,7 @@ creators <- list(
     organization = "School of Water, Energy and Environment, Cranfield University",
     first_name = "Paul J.",
     last_name = "Burgess",
-    orcid = NA_character_
+    orcid = "0000-0001-8210-3430"
   ),
   list(
     title = "Christian Dupraz",
@@ -411,10 +470,10 @@ creators <- list(
   list(
     title = "Jakub Houska",
     email = "jakub.houska@vukoz.cz",
-    organization = "Czech University of Life Sciences Prague (CZU)",
+    organization = "Department of Landscape Ecology, Landscape Research Institute, Brno",
     first_name = "Jakub",
     last_name = "Houska",
-    orcid = NA_character_
+    orcid = "0000-0003-2163-4486"
   ),
   list(
     title = "Bohdan Lojka",
@@ -422,7 +481,7 @@ creators <- list(
     organization = "Czech University of Life Sciences Prague (CZU)",
     first_name = "Bohdan",
     last_name = "Lojka",
-    orcid = NA_character_
+    orcid = "0000-0002-5059-1975"
   ),
   list(
     title = "João Palma",
@@ -430,7 +489,7 @@ creators <- list(
     organization = "Moinhos de Vento Agroecology Research Centre",
     first_name = "João",
     last_name = "Palma",
-    orcid = NA_character_
+    orcid = "0000-0003-2632-097X"
   ),
   list(
     title = "Paul Pardon",
@@ -462,7 +521,7 @@ creators <- list(
     organization = "Instituto di Zoologia del'Università di Genova, Italia",
     first_name = "Giulio",
     last_name = "Gardini",
-    orcid = NA_character_
+    orcid = "0000-0001-6366-2827"
   ),
   list(
     title = "Kris Verheyen",
@@ -475,7 +534,8 @@ creators <- list(
 )
 metadata_provider <- purrr::keep(creators, ~ .x$title %in% c("Jari Vandendriessche"))
 contact <- purrr::keep(creators, ~ .x$title == "Jari Vandendriessche")
-keywords <- c("biodiversity", "hedgerows", "agroforestry", "landscape", "beetles", "spiders", "ants", "lepidoptera", "bees", "wasps", "flies", "plants", "birds", "bats")
+keywords <- c("biodiversity", "hedgerows", "Silvoarable", "Silvopastoral", "landscape", 
+              "beetles", "spiders", "ants", "lepidoptera", "bees", "wasps", "flies", "plants", "birds", "bats")
 begin_date <-  min(my_data$Date)
 end_date <- max(my_data$Date)
 geographic_description <- "Flemish cereal fields"
@@ -506,7 +566,19 @@ taxonomic_coverage <-
     taxonRank = "class"
   ) |>
   dplyr::add_row(
+    scientificName = "Gastropoda",
+    taxonRank = "class"
+  ) |>
+  dplyr::add_row(
+    scientificName = "Collembola",
+    taxonRank = "class"
+  ) |>
+  dplyr::add_row(
     scientificName = "Lepidoptera",
+    taxonRank = "order"
+  ) |>
+  dplyr::add_row(
+    scientificName = "Pseudoscorpionida",
     taxonRank = "order"
   ) |>
   dplyr::add_row(
@@ -556,7 +628,7 @@ Research is lacking on the biodiversity effects of agroforestry systems in tempe
 
 How?
 
-27 cereal fields were selected along a gradient of landscape complexity throughout Flanders, each bordered with a hedgerow (tree row). We used the proxy of a tree row for agroforestry since mature agroforestry fields are rare."
+A cross-Europe multi-taxa evaluation of biodiversity effects by agroforestry presence."
 
 logo<- "https://digitaf.eu/wp-content/uploads/2022/10/logoDigitAF_HR.png"
 ```
@@ -573,7 +645,8 @@ event_location <- my_data |>
     eventID = location_id,
     parentEventID = NA_character_,
     samplingProtocol = NA_character_,
-    samplingEffort = NA_character_)
+    samplingEffort = NA_character_,
+    country = .data$country)
 #event_plot <- my_data |>
 #  dplyr::filter(!is.na(Spec)) |> 
 #  dplyr::mutate(
@@ -590,12 +663,15 @@ event_sample <- my_data |>
     parentEventID = location_id,
     samplingProtocol = tolower(Method),
     samplingEffort = dplyr::case_when(
-      samplingProtocol == "pitfall" ~ "1 trap for 14 days, Ø 9 cm, depth 11 cm, antifreeze",
+      samplingProtocol == "pitfall" ~ "2 traps for 7 days, Ø 9 cm, depth 11 cm, antifreeze",
+      samplingProtocol == "pan trap" ~ "3 (UV-blue, UV-yellow & UV-white) traps for 48h, Ø 11 cm, depth 7 cm",
+      samplingProtocol == "led bucket" ~ "30 LEDs (395-405nm)",
       samplingProtocol == "15' transect" ~ "15 min over 50 m",
       samplingProtocol == "10m² quadrat" ~ "10 m² quadrat",
       samplingProtocol == "audiomoth recording" ~ 
-        "48h; 05:15–10:00, 19:30–22:00, 22:30–02:00; 1 min/15 min; 0–96 kHz",
+        "48h; 30' before sundown-30' after sunrise a 55s/1min a 0–125 kHz; 2h before sundown-3.5h after sunrise a 1min/3min a 0–24 kHz",
       TRUE ~ NA_character_),
+    country = .data$country,
     decimalLatitude = .data$LAT, 
     decimalLongitude = .data$LON,
     eventDate = .data$Date)
@@ -613,7 +689,6 @@ event <- dplyr::bind_rows(
     institutionCode = "UGent",
     datasetName = title,
     habitat = "agricultural landscape",
-    country = "Belgium",
     geodeticDatum = "EPSG:4326",
     coordinateUncertaintyInMeters = 5
   ) |>
@@ -647,10 +722,11 @@ occurrence <-
       "F" ~ "female"
       ),
     basisOfRecord = dplyr::if_else(
-      .data$group %in% c("birds", "bats"),
+      .data$Method_txt %in% c("audiomoth recording"),
       "MachineObservation",
       dplyr::if_else(
-        .data$group %in% c("plants", "lepidoptera"),
+        .data$Method_txt %in% c("10m² quadrat", "led bucket") | 
+          (.data$Method_txt == "15' transect" & !.data$group %in% c("bees", "wasps", "hoverflies")),
         "HumanObservation",
         "materialSample"
       )
@@ -661,7 +737,7 @@ occurrence <-
       .data$group == "plants", "percentage cover", "individuals"
       ),
     organismQuantityType = dplyr::if_else(
-      .data$group %in% c("birds", "bats"), 
+      .data$Method_txt %in% c("audiomoth recording"),
       NA_character_,
       organismQuantityType
       ),
@@ -696,8 +772,19 @@ is.numeric(occurrence$organismQuantity)
 length(unique(event$eventID)) == nrow(event)
 length(unique(occurrence$occurrenceID)) == nrow(occurrence)
 
-length(unique(occurrence$eventID))
-unique(occurrence$eventID)
+length(unique(event$eventID))
+nrow(event)
+
+occurrence %>% filter(is.na(occurrenceID)) 
+occurrence %>% count(occurrenceID) %>% filter(n>1)
+occurrence %>% count(occurrenceID) %>% filter(n>1) -> t
+occurrence %>% filter(occurrenceID %in% t$occurrenceID) %>% arrange(occurrenceID)
+
+event %>% count(eventID) %>% filter(n>1)
+event %>% count(eventID) %>% filter(n>1) -> t
+event %>% filter(eventID %in% t$eventID) %>% arrange(eventID) ->t
+t
+write.csv(t, "tmp.csv")
 
 occurrence
 event
