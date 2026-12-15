@@ -426,7 +426,7 @@ occurrence <-
       "bats" ~ "MachineObservation",
       "plants" ~ "HumanObservation",
       "lepidoptera" ~ "HumanObservation",
-      default = "materialSample"
+      default = "preservedSpecimen"
     ),
     occurrenceID = .data$occurrenceID, 
     organismQuantity = .data$Number, 
