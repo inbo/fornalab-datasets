@@ -126,7 +126,12 @@ my_data <-
     # remove " indet." from names
     Spec = gsub(" indet\\.$", "", Spec),
     # Remove "spec." from names
-    Spec = gsub(" spec\\.$", "", Spec)
+    Spec = gsub(" spec\\.$", "", Spec),
+    # replace Schedonorus arundinaceus (no match on GBIF)
+    Spec = dplyr::case_when(
+      Spec == "Schedonorus arundinaceus" ~ "Schedonorus arundinaceus subsp. arundinaceus",
+      TRUE ~ Spec
+    )
   )
 ```
 
