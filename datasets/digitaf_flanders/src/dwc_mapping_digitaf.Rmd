@@ -451,7 +451,7 @@ occurrence <-
       "Ad" ~ "adult",
       "Juv" ~ "juvenile"
       ),
-    occurrenceStatus = "present",
+    occurrenceStatus = "Detected",
     identifiedBy = .data$Det,
     identificationVerificationStatus = "verified by expert",
     scientificName = .data$Spec,
