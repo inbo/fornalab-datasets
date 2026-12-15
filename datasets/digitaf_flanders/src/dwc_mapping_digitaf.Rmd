@@ -117,6 +117,18 @@ my_data <- dplyr::bind_rows(pitfalls, transects, quadrats, audiomoth_birds, audi
   )
 my_data
 ```
+## Clean scientific names
+
+```{r}
+my_data <-
+  my_data |>
+  dplyr::mutate(
+    # remove " indet." from names
+    Spec = gsub(" indet\\.$", "", Spec),
+    # Remove "spec." from names
+    Spec = gsub(" spec\\.$", "", Spec)
+  )
+```
 
 # Prepare metadata
 
