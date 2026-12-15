@@ -242,7 +242,7 @@ creators <- list(   # If info not available: Add: NA_character_
   ),
   list(
     title = "Sanne Govaert",
-    email = "sanne.govaert@ugent.be",
+    email = "sanne.govaert@inbo.be",
     organization = "Research Institute for Nature and Forest",
     first_name = "Sanne",
     last_name = "Govaert",
@@ -250,6 +250,7 @@ creators <- list(   # If info not available: Add: NA_character_
   ),
   list(
     title = "Kris Verheyen",
+    email = "kris.verheyen@ugent.be",
     organization = "Forest & Nature Lab, Ghent University",
     first_name = "Kris",
     last_name = "Verheyen",
