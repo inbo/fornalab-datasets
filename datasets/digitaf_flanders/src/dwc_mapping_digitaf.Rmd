@@ -210,7 +210,7 @@ creators <- list(   # If info not available: Add: NA_character_
     organization = "Forest & Nature Lab, Ghent University",
     first_name = "Astrid",
     last_name = "Van den Bossche",
-    orcid = NA_character_
+    orcid = "0000-0002-5070-3703"
   ),
   list(
     title = "Bob Vandendriessche",
