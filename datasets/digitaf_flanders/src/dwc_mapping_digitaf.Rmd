@@ -510,7 +510,7 @@ col_check <-
 
 no_exact_match <-
   col_check |>
-  filter(verbatim_name != name & match_type != "variant") |>
+  filter(match == FALSE | match_type == "higherrank") |>
   dplyr::select(
     "verbatim_name", "name", "match_type", "rank", "status", "rank"
   )
