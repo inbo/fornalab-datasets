@@ -376,6 +376,7 @@ event <- my_data |>
     rightsHolder = publisher,
     datasetID = dataset_id,
     institutionCode = "UGENT",
+    institutionID = "https://ror.org/00cv9y106",
     datasetName = title,
     parentEventID = .data$parentEventID,
     eventDate = .data$date,
@@ -399,9 +400,9 @@ event <- my_data |>
   dplyr::distinct() %>%
   dplyr::select(
     eventID, type, language, license, rightsHolder, datasetID, institutionCode,
-    datasetName, parentEventID, eventDate, habitat, samplingProtocol, samplingEffort,
-    country, continent, decimalLatitude, decimalLongitude, geodeticDatum,
-    coordinateUncertaintyInMeters
+    institutionID, datasetName, parentEventID, eventDate, habitat,
+    samplingProtocol, samplingEffort, country, continent, decimalLatitude,
+    decimalLongitude, geodeticDatum, coordinateUncertaintyInMeters
   )
 ```
 
