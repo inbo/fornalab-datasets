@@ -199,7 +199,28 @@ data <-
     # Remove "spec. 1", "spec. 2", etc. from names
     Spec = gsub(" spec\\. [0-9]+$", "", Spec),
     # Remove "spec." from names
-    Spec = gsub(" spec\\.$", "", Spec)
+    Spec = gsub(" spec\\.$", "", Spec),
+    Spec = dplyr::case_when(
+      # Hemiptera
+      #Spec == "Leptoterna dolabrata" ~ "",
+      # Coleoptera
+      Spec == "Silpha granulata" ~ "Silpha tristis",
+      Spec == "Atheta laticollis" ~ "Dimetrotina laticollis",
+      Spec == "Harpalus rufus" ~ "Harpalus autumnalis",
+      Spec == "Aphodius consputus" ~ "Melinopterus prodromus",
+      #Spec == "Microhoria lindbergi" ~ "",
+      Spec == "Plagionotus floralis" ~ "Echinocerus floralis",
+      # Lepidoptera
+      Spec == "Agrotis spinifera" ~ "Agrotis biconica",
+      #Spec == "Mythimna albipuncta" ~ "",
+      # Plantae
+      Spec == "Sanguisorba verrucosa" ~ "Sanguisorba minor subsp. verrucosa",
+      Spec == "Sinapis arvensis" ~ "Rhampospermum arvense",
+      Spec == "Sedum rupestre" ~ "Petrosedum rupestre",
+      Spec == "Dorycnium pentaphyllum" ~ "Lotus dorycnium",
+      Spec == "Daucus carota 'Sativus'" ~ "Daucus carota",
+      Spec == "Leptoterna dolabrata" ~ "Schedonorus arundinaceus subsp. arundinaceus",
+      TRUE ~ Spec)
   )
 ```
 
@@ -827,7 +848,7 @@ col_check <-
 
 no_exact_match <-
   col_check |>
-  filter(verbatim_name != name & match_type != "variant") |>
+  filter(match == FALSE | match_type == "higherrank") |>
   dplyr::select(
     "verbatim_name", "name", "match_type", "rank", "status", "rank"
   )
